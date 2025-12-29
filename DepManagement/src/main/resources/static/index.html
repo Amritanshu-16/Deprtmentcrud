@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Department Management App</title>
+
+    <style>
+        body {
+            font-family: "Segoe UI", Tahoma, sans-serif;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            min-height: 100vh;
+            margin: 0;
+            padding: 40px;
+        }
+
+        .container {
+            background: #ffffff;
+            padding: 25px 35px;
+            border-radius: 10px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+            width: 90%;
+            max-width: 900px;
+            margin: auto;
+        }
+
+        h2 {
+            text-align: center;
+            color: #2c3e50;
+        }
+
+        h3 {
+            margin-top: 30px;
+            color: #34495e;
+        }
+
+        input {
+            padding: 10px;
+            margin: 8px 6px;
+            width: 200px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            padding: 10px 16px;
+            margin: 6px;
+            border: none;
+            border-radius: 6px;
+            background: #667eea;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #5a67d8;
+        }
+
+        .delete-btn {
+            background: #e74c3c;
+        }
+
+        .edit-btn {
+            background: #27ae60;
+        }
+
+        table {
+            width: 100%;
+            margin-top: 20px;
+            border-collapse: collapse;
+        }
+
+        table th {
+            background: #667eea;
+            color: white;
+            padding: 10px;
+        }
+
+        table td {
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>🏢 Department Management System</h2>
+
+    <!-- ADD / UPDATE -->
+    <h3>Add / Update Department</h3>
+    <input type="number" id="id" placeholder="Department ID (update)">
+    <input type="text" id="code" placeholder="Department Code">
+    <input type="text" id="name" placeholder="Department Name">
+    <br>
+    <button onclick="addDepartment()">Add</button>
+    <button onclick="updateDepartment()">Update</button>
+
+    <!-- DELETE -->
+    <h3>Delete Department</h3>
+    <input type="number" id="deleteId" placeholder="Department ID">
+    <button class="delete-btn" onclick="deleteDepartment()">Delete</button>
+
+    <!-- LIST -->
+    <h3>All Departments</h3>
+    <button onclick="getDepartments()">Refresh</button>
+
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Department Code</th>
+            <th>Department Name</th>
+            <th>Action</th>
+        </tr>
+        </thead>
+        <tbody id="deptTable"></tbody>
+    </table>
+
+</div>
+
+<script>
+    const baseUrl = "http://localhost:8081/departments";
+
+    // ✅ EXPLICIT DOM REFERENCES (THIS FIXES NULL ISSUE)
+    const idInput = document.getElementById("id");
+    const codeInput = document.getElementById("code");
+    const nameInput = document.getElementById("name");
+    const deleteInput = document.getElementById("deleteId");
+    const deptTable = document.getElementById("deptTable");
+
+    function getDepartments() {
+        fetch(baseUrl)
+            .then(res => res.json())
+            .then(data => {
+                let rows = "";
+                data.forEach(d => {
+                    rows += `
+                        <tr>
+                            <td>${d.id}</td>
+                            <td>${d.deptCode}</td>
+                            <td>${d.deptName}</td>
+                            <td>
+                                <button class="edit-btn"
+                                  onclick="editDepartment(${d.id}, '${d.deptCode}', '${d.deptName}')">
+                                  Edit
+                                </button>
+                            </td>
+                        </tr>`;
+                });
+                deptTable.innerHTML = rows;
+            });
+    }
+
+    function addDepartment() {
+        if (!codeInput.value || !nameInput.value) {
+            alert("Please fill all fields");
+            return;
+        }
+
+        fetch(baseUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                deptCode: codeInput.value,
+                deptName: nameInput.value
+            })
+        }).then(() => {
+            clearForm();
+            getDepartments();
+        });
+    }
+
+    function updateDepartment() {
+        if (!idInput.value) {
+            alert("Select department to update");
+            return;
+        }
+
+        fetch(`${baseUrl}/${idInput.value}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                deptCode: codeInput.value,
+                deptName: nameInput.value
+            })
+        }).then(() => {
+            clearForm();
+            getDepartments();
+        });
+    }
+
+    function deleteDepartment() {
+        fetch(`${baseUrl}/${deleteInput.value}`, {
+            method: "DELETE"
+        }).then(() => getDepartments());
+    }
+
+    function editDepartment(id, code, name) {
+        idInput.value = id;
+        codeInput.value = code;
+        nameInput.value = name;
+    }
+
+    function clearForm() {
+        idInput.value = "";
+        codeInput.value = "";
+        nameInput.value = "";
+        deleteInput.value = "";
+    }
+
+    // auto load
+    getDepartments();
+</script>
+
+</body>
+</html>
